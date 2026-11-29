@@ -16,6 +16,15 @@
   "vars": {
     "CONTACT_FROM": "contact@jovantomovic.com"
   },
+  // Used by `wrangler preview` (Workers Builds deploys for non-production branches), which does not
+  // inherit top-level bindings and vars. Previews send through the same sender address; they only
+  // deliver if the CONTACT_TO secret is also set for previews (`wrangler preview secret`).
+  "previews": {
+    "vars": {
+      "CONTACT_FROM": "contact@jovantomovic.com"
+    },
+    "send_email": [{ "name": "EMAIL" }]
+  },
   // Routes rather than custom domains: the zone's existing proxied DNS records for the apex and www
   // stay in place (the wildcard and links.* CNAMEs point at the apex), and the Worker answers every
   // request on these hostnames, so their origin is never contacted.
