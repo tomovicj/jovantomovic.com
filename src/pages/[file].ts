@@ -2,19 +2,36 @@ import { getEntry } from 'astro:content';
 import type { APIRoute, GetStaticPaths } from 'astro';
 
 // Builds dist/_redirects, which Workers static assets turns into real HTTP redirects:
-// /links/<label> goes to every link in links.yaml that points to another site.
+// /links/<name> goes to every link in links.yaml that points to another site.
 // The route is dynamic only because Astro skips page files whose name starts with "_".
 export const getStaticPaths: GetStaticPaths = () => [{ params: { file: '_redirects' } }];
 
+// The label in lowercase ASCII, with hyphens between words: "Ćao, Đorđe!" -> "cao-djordje".
+const slug = (label: string) =>
+  label
+    .toLowerCase()
+    .replaceAll('đ', 'dj') // has no decomposed form, unlike č, ć, š and ž
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
 export const GET: APIRoute = async () => {
   const links = (await getEntry('links', 'links'))!.data.links;
+  const redirects = new Map<string, string>();
 
-  const rules = links
-    .filter((l) => /^https?:\/\//.test(l.href))
-    .flatMap((l) => {
-      const name = l.label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      return [`/links/${name} ${l.href} 302`, `/links/${name}/ ${l.href} 302`];
-    });
+  for (const { label, href } of links) {
+    if (!/^https?:\/\//i.test(href)) continue;
+    // Cloudflare skips a rule with any other destination, with only a warning.
+    if (!href.startsWith('https://')) throw new Error(`links.yaml: "${label}" must use https://, got ${href}`);
+
+    const name = slug(label);
+    if (!name) throw new Error(`links.yaml: "${label}" needs a letter a-z or a digit to make /links/<name>`);
+    if (redirects.has(name)) throw new Error(`links.yaml: "${label}" repeats the address /links/${name}`);
+    redirects.set(name, href);
+  }
+
+  const rules = [...redirects].flatMap(([name, href]) => [`/links/${name} ${href} 302`, `/links/${name}/ ${href} 302`]);
 
   return new Response(`${rules.join('\n')}\n`);
 };
