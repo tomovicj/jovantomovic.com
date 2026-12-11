@@ -41,6 +41,10 @@ banner on `/links`.
 One ordered list that drives `/links`. Add `contact: true` to also show a link under "elsewhere" on
 `/contact`. Numbers and arrows are added automatically (→ this site or email, ↗ other sites, ↓ PDFs).
 
+Every link to another site also gets a short address, `jovantomovic.com/links/<label>` (for example
+`/links/github`), which redirects there. The rules are generated from this file on each build. Try them
+with `npm run preview`; the `npm run dev` server does not apply them.
+
 ### Timeline: `src/content/timeline/*.md`
 
 One file per entry. To add one, create a new file (any name; `YYYY-MM-DD-short-name.md` keeps them tidy):
