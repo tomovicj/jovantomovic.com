@@ -21,14 +21,15 @@ export const GET: APIRoute = async () => {
   const redirects = new Map<string, string>();
 
   for (const { label, href } of links) {
-    if (!/^https?:\/\//i.test(href)) continue;
+    if (!/^(https?:)?\/\//i.test(href)) continue; // pages on this site, mailto:
     // Cloudflare skips a rule with any other destination, with only a warning.
-    if (!href.startsWith('https://')) throw new Error(`links.yaml: "${label}" must use https://, got ${href}`);
+    if (!/^https:\/\//i.test(href)) throw new Error(`links.yaml: "${label}" must use https://, got ${href}`);
 
     const name = slug(label);
     if (!name) throw new Error(`links.yaml: "${label}" needs a letter a-z or a digit to make /links/<name>`);
     if (redirects.has(name)) throw new Error(`links.yaml: "${label}" repeats the address /links/${name}`);
-    redirects.set(name, href);
+    // Percent-encodes spaces, which would otherwise split the rule.
+    redirects.set(name, new URL(href).href);
   }
 
   const rules = [...redirects].flatMap(([name, href]) => [`/links/${name} ${href} 302`, `/links/${name}/ ${href} 302`]);
